@@ -1,5 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
-import { response } from 'express';
+// import {response}  from 'express';
 
 import fs from "fs"
 
@@ -22,8 +22,9 @@ import fs from "fs"
           resource_type : "auto"
         })
         
-        console.log("File is uplode on cloudinary",   
-          Response.url)
+        // console.log("File is uplode on cloudinary",   
+        //   Response.url)
+        fs.unlinkSync(localFilePath)
           return Response;
 
       } catch (error) {

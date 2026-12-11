@@ -20,7 +20,7 @@ import userRout from "./routs/user.routs.js"
 
 //Routes declarations
 
-app.use("/Api/v1/user", userRout)
+app.use("/api/v1/user", userRout)
 
 
 

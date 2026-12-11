@@ -4,14 +4,24 @@ import {User} from "../models/user.model.js"
 import {uploadOncoudinary} from "../utils/cloudinary.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 
-const registarUser = asyncHandler( async (req, res) => {
+//get user details from fronted 
+//validation - not empty
+//check user already exist: username , email
+//check for images , check for avatar
+//upoad them to cloudinary, avatar
+//create user object - create entry in db
+//remove password and refresh token field from response 
+//check for user creation
+//return res
+
+const registarUser = asyncHandler( async (req, res, next) => {
     const {fullname,username, email, password}= req.body;
 
 
     //Check user information, user is not Empty 
     if(
         [fullname, username,email, password].some((fields)=>
-            fields?.trim === ""
+            fields?.trim() === ""
         )
     ){
         throw new ApiError(400,"All fields are required")
@@ -24,7 +34,7 @@ const registarUser = asyncHandler( async (req, res) => {
 
 
     //Check user existed or not
-    const existedUser = User.findOne({
+    const existedUser = await User.findOne({
         $or: [{ username },{ email }]
     })
 
@@ -34,10 +44,9 @@ const registarUser = asyncHandler( async (req, res) => {
 
    
    
-   
     //Check for image and avatar
-    const avatarLocalPath = req.files?.avatar[0]?.path;
-    const coverImageLocalPath = req.files?.coverImage[0]?.path;
+    const avatarLocalPath = req.files?.avatar?.[0]?.path;
+    const coverImageLocalPath = req.files?.coverImage?.[0]?.path;
 
     if(!avatarLocalPath){
         throw new ApiError(409,"Avatar file is requierd")
@@ -56,16 +65,16 @@ const registarUser = asyncHandler( async (req, res) => {
     }
 
     //Create a object and Entry in dataBase
-    const user = User.create({
+    const user = await User.create({
         username : username.toLowerCase(),
         email,
-        avatar,
+        avatar : avatar?.url || "",
         coverImage : coverImage?.url || "",
         fullname,
         password
     })
 
-    const createdUser = await User.find(user._id).select(
+    const createdUser = await User.findById(user._id).select(
         "-password -refreshToken"
     )
 

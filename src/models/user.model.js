@@ -9,7 +9,7 @@ const userSchema = new Schema(
         type: String,
         required: true,
         unique: true,
-        lowecase: true,
+        lowercase: true,
         trim: true,
         index: true
        },
@@ -17,7 +17,7 @@ const userSchema = new Schema(
         type: String,
         required: true,
         unique: true,
-        lowecase: true,
+        lowercase: true,
         trim: true,
        },
        fullname : {
@@ -50,11 +50,11 @@ const userSchema = new Schema(
     }
 )
 
-userSchema.pre("save", async function (next) {
+userSchema.pre("save", async function () {
     if(!this.isModified("password")) return next();
 
-    this.password = await bcrypt.hash(this.password, 10)
-    next();
+    this.password = await bcrypt.hash(this.password, 10);
+    
 })
 
 userSchema.methods.isPasswordCorrect = async function (password) {
