@@ -1,4 +1,39 @@
 $kind: http-request
-url: http://localhost:8000/api/v1/user/register
+url: "{{server}}/user/register"
 method: POST
+body:
+  type: formdata
+  content:
+    - type: text
+      key: email
+      value: omsoni109044@gmail.com
+      description: ""
+      disabled: false
+    - type: file
+      key: avatar
+      src:
+        - postman-cloud:///1f1de752-c9a0-4fb0-b862-4429f43617af
+      description: ""
+      disabled: false
+    - type: text
+      key: username
+      value: Sonik_om_2
+      description: ""
+      disabled: false
+    - type: text
+      key: fullname
+      value: Om soni
+      description: ""
+      disabled: false
+    - type: text
+      key: password
+      value: omsoni6261817644
+      description: ""
+      disabled: false
+    - type: file
+      key: coverImage
+      src:
+        - postman-cloud:///1f1f590e-6b5b-45c0-94a3-cf3ceb115c0e
+      description: ""
+      disabled: false
 order: 1000

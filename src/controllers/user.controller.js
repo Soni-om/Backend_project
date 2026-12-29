@@ -4,6 +4,24 @@ import {User} from "../models/user.model.js"
 import {uploadOncoudinary} from "../utils/cloudinary.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 
+
+const generateAccessAndRefreshToken = async (userID) => {
+    try {
+        const user = await User.findById(userID);
+
+        const accessToken = user.generateAccessToken()
+        const refershToken = user.generateRefreshToken()
+
+        user.refreshToken  = refershToken //ye uper bala hai 
+        user.save({validateBeforeSave});
+
+        return {accessToken , refershToken};
+
+    } catch (error) {
+        throw new ApiError(500, "Somthing went worng while generate Access and Refersh token")
+    }
+}
+
 //get user details from fronted 
 //validation - not empty
 //check user already exist: username , email
@@ -84,9 +102,95 @@ const registarUser = asyncHandler( async (req, res, next) => {
 
     //Return created user 
 
-    return res.status(201).json(
-        new ApiResponse(200,createdUser, "User registared successfuly")
-    )
+    // return res.status(201).json(
+    //     new ApiResponse(200,createdUser, "User registared successfuly")
+    // )
+
+    
 })
 
-export {registarUser}
+    //user Login logic---------------------------
+const loginUser = asyncHandler(async(req, res) =>{
+        const {username, password, email} = req.body
+
+        if(!email || !username){
+            throw ApiError(400, "user or email is required")
+        }
+
+        const user = await User.findOne({
+            $or: [{username},{email}]
+        })
+
+        if(!user){
+            throw ApiError(404, "User dos not exist")
+        }
+
+        const isPasswordValid = await user.isPasswordCorrect(password);
+
+        if(!isPasswordValid){
+            throw new ApiError(401, "Invalid password");
+        }
+
+        //generate Tokens using mathod and mathod created by me 
+        const {accessToken, refreshToken } = await  generateAccessAndRefreshToken(user._id)
+
+        const loggedInUser = await User.findById(user._id).select("-password -refreshToken");
+
+        //security
+        const options = {
+            httpOnly : true,
+            secure : true
+        }
+
+        return res.status(200)
+        .cookie("accessToken",accessToken, options)
+        .cookie("refershToken",refreshToken, options)
+        .json(
+            new ApiResponse(200,
+                {
+                    user : loggedInUser, accessToken , refreshToken
+                },
+                "user loggedIn Successfully!!"
+            )
+        )
+
+
+    })
+
+
+const logoutUser = asyncHandler(async(req , res) =>{
+
+    User.findByIdAndUpdate(
+        req.user._id,
+        {
+            $set : {
+                accessToken : undefined
+            }
+        },
+        {
+            new : true
+        }
+    )
+
+    const options = {
+            httpOnly : true,
+            secure : true
+        }
+     
+    return res
+    .status(200)
+    .clearCookes("accessToken", options)  
+    .clearCookes("refreshToken", options)
+    .json(
+        new ApiResponse(200,{}, "User logged out!!")
+    )
+
+})
+
+
+
+export {
+    registarUser,
+    loginUser,
+    logoutUser
+}
