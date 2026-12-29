@@ -1,0 +1,23 @@
+$kind: http-request
+description: ""
+url: "{{server}}/user/login"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: text
+      key: username
+      value: Sahil shelke
+      description: ""
+      disabled: false
+    - type: text
+      key: password
+      value: Password123
+      description: ""
+      disabled: false
+    - type: text
+      key: email
+      value: Sahil123@gmail.com
+      description: ""
+      disabled: false
+order: 2000

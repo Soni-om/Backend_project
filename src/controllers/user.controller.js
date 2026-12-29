@@ -10,12 +10,12 @@ const generateAccessAndRefreshToken = async (userID) => {
         const user = await User.findById(userID);
 
         const accessToken = user.generateAccessToken()
-        const refershToken = user.generateRefreshToken()
+        const refreshToken = user.generateRefreshToken()
 
-        user.refreshToken  = refershToken //ye uper bala hai 
-        user.save({validateBeforeSave});
+        user.refreshToken  = refreshToken //ye uper bala hai 
+        await user.save({ validateBeforeSave: false });
 
-        return {accessToken , refershToken};
+        return {accessToken , refreshToken};
 
     } catch (error) {
         throw new ApiError(500, "Somthing went worng while generate Access and Refersh token")
@@ -102,9 +102,9 @@ const registarUser = asyncHandler( async (req, res, next) => {
 
     //Return created user 
 
-    // return res.status(201).json(
-    //     new ApiResponse(200,createdUser, "User registared successfuly")
-    // )
+    return res.status(201).json(
+        new ApiResponse(200,createdUser, "User registared successfuly")
+    )
 
     
 })
@@ -113,8 +113,12 @@ const registarUser = asyncHandler( async (req, res, next) => {
 const loginUser = asyncHandler(async(req, res) =>{
         const {username, password, email} = req.body
 
-        if(!email || !username){
-            throw ApiError(400, "user or email is required")
+        if(!email && !username){
+            throw new ApiError(400, "user or email is required")
+        }
+
+        if (!password?.trim()) {
+            throw new ApiError(400, "Password is required");
         }
 
         const user = await User.findOne({
@@ -122,7 +126,7 @@ const loginUser = asyncHandler(async(req, res) =>{
         })
 
         if(!user){
-            throw ApiError(404, "User dos not exist")
+            throw new ApiError(404, "User dos not exist")
         }
 
         const isPasswordValid = await user.isPasswordCorrect(password);
@@ -142,9 +146,11 @@ const loginUser = asyncHandler(async(req, res) =>{
             secure : true
         }
 
+        console.log("User login Successfully !!", user.username);//optional 
+
         return res.status(200)
         .cookie("accessToken",accessToken, options)
-        .cookie("refershToken",refreshToken, options)
+        .cookie("refreshToken",refreshToken, options)
         .json(
             new ApiResponse(200,
                 {
@@ -160,7 +166,7 @@ const loginUser = asyncHandler(async(req, res) =>{
 
 const logoutUser = asyncHandler(async(req , res) =>{
 
-    User.findByIdAndUpdate(
+    await User.findByIdAndUpdate(
         req.user._id,
         {
             $set : {
@@ -176,11 +182,13 @@ const logoutUser = asyncHandler(async(req , res) =>{
             httpOnly : true,
             secure : true
         }
+
+    console.log("User logged out !!", req.user.username); //optional 
      
     return res
     .status(200)
-    .clearCookes("accessToken", options)  
-    .clearCookes("refreshToken", options)
+    .clearCookie("accessToken", options)  
+    .clearCookie("refreshToken", options)
     .json(
         new ApiResponse(200,{}, "User logged out!!")
     )
