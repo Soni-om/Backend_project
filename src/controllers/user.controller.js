@@ -3,6 +3,7 @@ import {ApiError} from "../utils/ApiError.js"
 import {User} from "../models/user.model.js"
 import {uploadOncoudinary} from "../utils/cloudinary.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
+import jwt from "jsonwebtoken"
 
 
 const generateAccessAndRefreshToken = async (userID) => {
@@ -195,10 +196,55 @@ const logoutUser = asyncHandler(async(req , res) =>{
 
 })
 
+const refreshaccessToken = asyncHandler(async (req, res) =>{
+
+    try {
+        const incomingRefreshToken = req.cookie.refreshToken || req.body.refreshToken
+    
+        if(!refreshaccessToken){
+            throw new ApiError(401, "unauthorize requset")
+        }
+    
+        const dicodedToken = jwt.verify(incomingRefreshToken , process.envREFRESH_TOKEN_SECRET)
+    
+        const user = await User.findById(dicodedToken?._id)
+    
+        if(!user){
+            throw ApiError(401, "Invelid refresh Token")
+        }
+    
+        if(incomingRefreshToken !== refreshToken){
+            throw ApiError(401, "Refresh Token is expired")
+        }
+    
+        const options = {
+            httpOnly : true,
+            secure : true
+        }
+    
+        const {accessToken, newRefreshToken} = await generateAccessAndRefreshToken(user._id)
+    
+    
+        return res
+        .status(200)
+        .cookie("accessToken",accessToken)
+        .cookie("refreshToken", newRefreshToken)
+        .json(
+            new ApiResponse(200,
+                {accessToken, refreshToken : newRefreshToken},
+                "AccessToken is refreshed"
+            )
+        )
+    } catch (error) {
+        throw new ApiError(401, error?.messsage || "Invelid refreshToken")
+    }
+})
+
 
 
 export {
     registarUser,
     loginUser,
-    logoutUser
+    logoutUser,
+    refreshaccessToken
 }
